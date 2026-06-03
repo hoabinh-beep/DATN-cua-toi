@@ -8,9 +8,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-<<<<<<< HEAD
-public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet,Integer> {
-=======
 
 @Repository
 public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, Integer> {
@@ -21,67 +18,35 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
           and spct.soLuongTon > 0
     """)
     List<SanPhamChiTiet> getAllClient();
->>>>>>> e9014a02a700fb9be988a66aaa373de9bdf89989
 
-    // LIST PRODUCT - 1 SPCT đại diện
     @Query("""
-<<<<<<< HEAD
-    select spct
-    from SanPhamChiTiet spct
-    where spct.trangThai = true
-    and spct.id in (
-        select min(s.id)
-        from SanPhamChiTiet s
-        group by s.idSanPham.id
-    )
+        select spct
+        from SanPhamChiTiet spct
+        where spct.trangThai = true
+          and spct.id in (
+            select min(s.id)
+            from SanPhamChiTiet s
+            group by s.idSanPham.id
+          )
     """)
     List<SanPhamChiTiet> findRepresentativeSpct();
 
-    // THUMBNAIL
     @Query("""
-    select ha.idSanPhamChiTiet.id, ha.link
-    from HinhAnh ha
-    where ha.laAnhChinh = true
+        select ha.idSanPhamChiTiet.id, ha.link
+        from HinhAnh ha
+        where ha.laAnhChinh = true
     """)
     List<Object[]> getThumbnailImages();
 
-    // DETAIL VARIANTS
     @Query("""
-    select spct
-    from SanPhamChiTiet spct
-    where spct.idSanPham.id = :idSanPham
-    and spct.trangThai = true
-=======
         select spct
         from SanPhamChiTiet spct
         where spct.idSanPham.id = :idSanPham
           and spct.trangThai = true
->>>>>>> e9014a02a700fb9be988a66aaa373de9bdf89989
     """)
     List<SanPhamChiTiet> findVariantsByProduct(@Param("idSanPham") Integer idSanPham);
 
-    // DETAIL IMAGES
     @Query("""
-<<<<<<< HEAD
-    select ha.link
-    from HinhAnh ha
-    where ha.idSanPhamChiTiet.idSanPham.id = :idSanPham
-    order by ha.id asc
-    """)
-    List<String> getImagesByProduct(@Param("idSanPham") Integer idSanPham);
-
-    @Query("""
-select ha.idSanPhamChiTiet.id, ha.link
-from HinhAnh ha
-""")
-    List<Object[]> getAllImages();
-
-    @Query("""
-select ha.link
-from HinhAnh ha
-""")
-    List<String> getAllImagesFlat();
-=======
         select spct
         from SanPhamChiTiet spct
         where spct.idSanPham.id = :idSanPham
@@ -89,12 +54,24 @@ from HinhAnh ha
     List<SanPhamChiTiet> findBySanPham(@Param("idSanPham") Integer idSanPham);
 
     @Query("""
+        select ha.link
+        from HinhAnh ha
+        where ha.idSanPhamChiTiet.idSanPham.id = :idSanPham
+        order by ha.id asc
+    """)
+    List<String> getImagesByProduct(@Param("idSanPham") Integer idSanPham);
+
+    @Query("""
         select ha.idSanPhamChiTiet.id, ha.link
         from HinhAnh ha
-        where ha.laAnhChinh = true
-          and ha.trangThai = true
     """)
     List<Object[]> getAllImages();
+
+    @Query("""
+        select ha.link
+        from HinhAnh ha
+    """)
+    List<String> getAllImagesFlat();
 
     @Query("""
         select ha.link
@@ -106,7 +83,6 @@ from HinhAnh ha
     List<String> getAllImages(@Param("id") Integer id);
 
     SanPhamChiTiet findFirstByIdSanPham_Id(Integer idSanPham);
->>>>>>> e9014a02a700fb9be988a66aaa373de9bdf89989
 
     @Query("""
         SELECT NEW com.example.backend.Response.SanPhamChiTietBanHangResponse(
