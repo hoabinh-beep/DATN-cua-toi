@@ -21,6 +21,7 @@ public class KhachHang {
     @Column(name = "id", nullable = false)
     private Integer id;
 
+<<<<<<< HEAD
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_tai_khoan")
     private TaiKhoan taiKhoan;
@@ -32,20 +33,37 @@ public class KhachHang {
     private String maKhachHang;
 
     @Size(max = 150)
+=======
+    @NotNull
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_tai_khoan", nullable = false)
+    private TaiKhoan idTaiKhoan;
+
+    @Size(max = 20)
+    @NotNull
+    @Column(name = "ma_khach_hang", nullable = false, length = 20)
+    private String maKhachHang;
+
+    @Size(max = 100)
+>>>>>>> e9014a02a700fb9be988a66aaa373de9bdf89989
     @NotNull
     @Nationalized
-    @Column(name = "ho_ten", nullable = false, length = 150)
+    @Column(name = "ho_ten", nullable = false, length = 100)
     private String hoTen;
 
+<<<<<<< HEAD
     @Size(max = 20)
     @NotNull
     @Nationalized
     @Column(name = "so_dien_thoai", nullable = false, length = 20)
     private String soDienThoai;
 
+=======
+>>>>>>> e9014a02a700fb9be988a66aaa373de9bdf89989
     @Column(name = "ngay_sinh")
     private LocalDate ngaySinh;
 
+<<<<<<< HEAD
     @Size(max = 50)
     @Nationalized
     @Column(name = "hang_thanh_vien", length = 50)
@@ -68,6 +86,8 @@ public class KhachHang {
     @Column(name = "anh")
     private String anh;
 
+=======
+>>>>>>> e9014a02a700fb9be988a66aaa373de9bdf89989
     @Column(name = "gioi_tinh")
     private Boolean gioiTinh;
 
@@ -80,6 +100,7 @@ public class KhachHang {
 
     @Size(max = 100)
     @Nationalized
+<<<<<<< HEAD
     @Column(name = "nguoi_tao", length = 100)
     private String nguoiTao;
 
@@ -91,5 +112,20 @@ public class KhachHang {
     @ColumnDefault("0")
     @Column(name = "trang_thai_xoa")
     private Boolean trangThaiXoa;
+=======
+    @Column(name = "anh")
+    private String anh;
+>>>>>>> e9014a02a700fb9be988a66aaa373de9bdf89989
 
+    @ColumnDefault("getdate()")
+    @Column(name = "ngay_tao")
+    private Instant ngayTao;
+
+    @ColumnDefault("getdate()")
+    @Column(name = "ngay_cap_nhat")
+    private Instant ngayCapNhat;
+
+    @ColumnDefault("1")
+    @Column(name = "trang_thai")
+    private Integer trangThai;
 }

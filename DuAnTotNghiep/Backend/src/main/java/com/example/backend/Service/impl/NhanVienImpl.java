@@ -63,6 +63,7 @@ public class NhanVienImpl implements NhanVienService {
         // 1. Tạo và lưu Tài Khoản trước
         TaiKhoan taiKhoan = new TaiKhoan();
         taiKhoan.setEmail(nhanVienRequest.getEmail());
+        taiKhoan.setTenTaiKhoan(nhanVienRequest.getEmail());
         taiKhoan.setMatKhau(nhanVienRequest.getMatKhau());
         taiKhoan.setSoDienThoai(nhanVienRequest.getSoDienThoai());
         taiKhoan.setTrangThai(1);
@@ -124,6 +125,7 @@ public class NhanVienImpl implements NhanVienService {
 
         // 3. Cập nhật thông tin Tài Khoản trước
         taiKhoan.setEmail(nhanVienRequest.getEmail());
+        taiKhoan.setTenTaiKhoan(nhanVienRequest.getEmail());
         taiKhoan.setSoDienThoai(nhanVienRequest.getSoDienThoai());
 
         // Chỉ cập nhật mật khẩu nếu người dùng có nhập mới
@@ -221,7 +223,7 @@ public class NhanVienImpl implements NhanVienService {
                 String pattern = "%" + keyword.trim() + "%";
                 String[] localFields = {
                         "maNhanVien", "tenNhanVien", "canCuocCongDan",
-                        "soDienThoai", "diaChi", "ngaySinh", "gioiTinh", "trangThai"
+                        "diaChi"
                 };
                 Stream<Predicate> localPredicates = Stream.of(localFields)
                         .map(field -> cb.like(root.get(field).as(String.class), pattern));
@@ -229,7 +231,7 @@ public class NhanVienImpl implements NhanVienService {
                         cb.like(root.join("idTaiKhoan").get("email").as(String.class), pattern),
                         cb.like(root.join("idTaiKhoan").get("soDienThoai").as(String.class), pattern)
                 );
-                Predicate vaiTroPredicate = cb.like(root.join("idTaiKhoan").join("vaiTro").get("tenVaiTro").as(String.class), pattern);
+                Predicate vaiTroPredicate = cb.like(root.join("idTaiKhoan").join("idVaiTro").get("tenVaiTro").as(String.class), pattern);
                 Predicate finalKeywordPredicate = cb.or(
                         Stream.concat(localPredicates, Stream.of(taiKhoanPredicate, vaiTroPredicate))
                                 .toArray(Predicate[]::new)

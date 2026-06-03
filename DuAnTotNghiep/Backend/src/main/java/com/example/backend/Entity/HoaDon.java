@@ -25,6 +25,10 @@ public class HoaDon {
     @JoinColumn(name = "id_khach_hang")
     private KhachHang idKhachHang;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_nhan_vien")
+    private NhanVien idNhanVien;
+
     @Size(max = 30)
     @NotNull
     @Column(name = "ma_hoa_don", nullable = false, length = 30)
@@ -80,5 +84,4 @@ public class HoaDon {
     @ColumnDefault("getdate()")
     @Column(name = "ngay_cap_nhat")
     private Instant ngayCapNhat;
-
 }

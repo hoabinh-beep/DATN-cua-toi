@@ -6,5 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
-    // Spring Boot tự động cung cấp findAll(), findAll(Pageable pageable),...
+    boolean existsByMaHoaDon(String maHoaDon);
 }

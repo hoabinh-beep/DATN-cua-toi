@@ -14,6 +14,12 @@
       <li class="nav-item">
         <router-link class="nav-link" to="/ca-lam-viec">Ca Làm việc</router-link>
       </li>
+          <li class="nav-item">
+        <router-link class="nav-link" to="/voucher">Phiếu giảm giá</router-link>
+      </li>
+      <li class="nav-item">
+        <router-link class="nav-link" to="/gio-hang">Giỏ hàng</router-link>
+      </li>
     </ul>
   </nav>
 </template>

@@ -24,6 +24,17 @@ const router = createRouter({
       name: 'sanPham',
       component: () => import('../views/Users/sanpham.vue'),
     },
+
+    {
+      path: '/gio-hang',
+      name: 'gioHang',
+      component: () => import('../views/Users/GioHangView.vue'),
+    },
+    {
+      path: '/voucher',
+      name: 'voucher',
+      component: () => import('../views/Admin/VoucherView.vue'),
+    },
     {
       path: '/confirm',
       name: 'confirm',

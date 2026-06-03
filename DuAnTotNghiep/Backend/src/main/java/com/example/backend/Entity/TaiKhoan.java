@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.Nationalized;
 
 import java.time.Instant;
 
@@ -25,25 +24,23 @@ public class TaiKhoan {
     @JoinColumn(name = "id_vai_tro", nullable = false)
     private VaiTro idVaiTro;
 
-    @Size(max = 100)
-    @Column(name = "ten_tai_khoan", length = 100)
+    @Size(max = 50)
+    @NotNull
+    @Column(name = "ten_tai_khoan", nullable = false, length = 50)
     private String tenTaiKhoan;
 
-    @Size(max = 150)
+    @Size(max = 100)
     @NotNull
-    @Nationalized
-    @Column(name = "email", nullable = false, length = 150)
+    @Column(name = "email", nullable = false, length = 100)
     private String email;
 
-    @Size(max = 20)
+    @Size(max = 15)
     @NotNull
-    @Nationalized
-    @Column(name = "so_dien_thoai", nullable = false, length = 20)
+    @Column(name = "so_dien_thoai", nullable = false, length = 15)
     private String soDienThoai;
 
     @Size(max = 255)
     @NotNull
-    @Nationalized
     @Column(name = "mat_khau", nullable = false)
     private String matKhau;
 
@@ -51,20 +48,11 @@ public class TaiKhoan {
     @Column(name = "ngay_tao")
     private Instant ngayTao;
 
+    @ColumnDefault("getdate()")
     @Column(name = "ngay_cap_nhat")
     private Instant ngayCapNhat;
 
-    @Size(max = 100)
-    @Nationalized
-    @Column(name = "nguoi_tao", length = 100)
-    private String nguoiTao;
-
-    @Size(max = 100)
-    @Nationalized
-    @Column(name = "nguoi_cap_nhat", length = 100)
-    private String nguoiCapNhat;
-
+    @ColumnDefault("1")
     @Column(name = "trang_thai")
     private Integer trangThai;
-
 }

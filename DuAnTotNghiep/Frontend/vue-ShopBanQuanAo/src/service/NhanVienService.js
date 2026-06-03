@@ -1,7 +1,7 @@
 const Api = "http://localhost:8080/api/shop-ban-quan-ao/nhan-vien";
 
 export const phanTrangNhanVienService = async (pageNo, pageSize) => {
-    const res = await fetch(`${Api}/page?pageNo=${pageNo}&end=${pageSize}`);
+    const res = await fetch(`${Api}/page?pageNo=${pageNo}&pageSize=${pageSize}`);
     if (!res.ok) {
         throw new Error("Lỗi phân trang")
     }

@@ -1,6 +1,5 @@
 package com.example.backend.Repository;
 
-
 import com.example.backend.Entity.NhanVien;
 import com.example.backend.Response.NhanVienResponse;
 import org.springframework.data.domain.Page;
@@ -16,28 +15,84 @@ import java.util.List;
 @Repository
 public interface NhanVienRepository extends JpaRepository<NhanVien, Integer>, JpaSpecificationExecutor<NhanVien> {
     @Query("""
-                  SELECT NEW com.example.backend.Response.NhanVienResponse(nv.id,nv.idTaiKhoan.id,nv.idTaiKhoan.email,nv.idTaiKhoan.soDienThoai,nv.idTaiKhoan.idVaiTro.id,nv.idTaiKhoan.idVaiTro.tenVaiTro,nv.maNhanVien,nv.tenNhanVien,nv.diaChi,nv.ngaySinh,nv.gioiTinh,nv.canCuocCongDan,nv.anh,nv.ngayTao,nv.ngayCapNhat,nv.nguoiTao,nv.nguoiCapNhat,nv.trangThai)
-                  FROM NhanVien nv JOIN TaiKhoan tk ON nv.idTaiKhoan.id=tk.id
-            """)
+        SELECT NEW com.example.backend.Response.NhanVienResponse(
+            nv.id,
+            nv.idTaiKhoan.id,
+            nv.idTaiKhoan.email,
+            nv.idTaiKhoan.soDienThoai,
+            nv.idTaiKhoan.idVaiTro.id,
+            nv.idTaiKhoan.idVaiTro.tenVaiTro,
+            nv.maNhanVien,
+            nv.tenNhanVien,
+            nv.diaChi,
+            nv.ngaySinh,
+            nv.gioiTinh,
+            nv.canCuocCongDan,
+            nv.anh,
+            nv.ngayTao,
+            nv.ngayCapNhat,
+            null,
+            null,
+            nv.trangThai
+        )
+        FROM NhanVien nv
+    """)
     Page<NhanVienResponse> phanTrang(Pageable pageable);
+
     @Query("""
-     SELECT NEW com.example.backend.Response.NhanVienResponse(nv.id,nv.idTaiKhoan.id,nv.idTaiKhoan.email,nv.idTaiKhoan.soDienThoai,nv.idTaiKhoan.idVaiTro.id,nv.idTaiKhoan.idVaiTro.tenVaiTro,nv.maNhanVien,nv.tenNhanVien,nv.diaChi,nv.ngaySinh,nv.gioiTinh,nv.canCuocCongDan,nv.anh,nv.ngayTao,nv.ngayCapNhat,nv.nguoiTao,nv.nguoiCapNhat,nv.trangThai)
-                  FROM NhanVien nv JOIN TaiKhoan tk ON nv.idTaiKhoan.id=tk.id
-    WHERE
-        LOWER(tk.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
-        OR LOWER(nv.maNhanVien) LIKE LOWER(CONCAT('%', :keyword, '%'))
-        OR LOWER(nv.tenNhanVien) LIKE LOWER(CONCAT('%', :keyword, '%'))
-        OR LOWER(nv.diaChi) LIKE LOWER(CONCAT('%', :keyword, '%'))
-        OR LOWER(nv.canCuocCongDan) LIKE LOWER(CONCAT('%', :keyword, '%'))
-""")
+        SELECT NEW com.example.backend.Response.NhanVienResponse(
+            nv.id,
+            nv.idTaiKhoan.id,
+            nv.idTaiKhoan.email,
+            nv.idTaiKhoan.soDienThoai,
+            nv.idTaiKhoan.idVaiTro.id,
+            nv.idTaiKhoan.idVaiTro.tenVaiTro,
+            nv.maNhanVien,
+            nv.tenNhanVien,
+            nv.diaChi,
+            nv.ngaySinh,
+            nv.gioiTinh,
+            nv.canCuocCongDan,
+            nv.anh,
+            nv.ngayTao,
+            nv.ngayCapNhat,
+            null,
+            null,
+            nv.trangThai
+        )
+        FROM NhanVien nv
+        WHERE LOWER(nv.idTaiKhoan.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+           OR LOWER(nv.idTaiKhoan.soDienThoai) LIKE LOWER(CONCAT('%', :keyword, '%'))
+           OR LOWER(nv.maNhanVien) LIKE LOWER(CONCAT('%', :keyword, '%'))
+           OR LOWER(nv.tenNhanVien) LIKE LOWER(CONCAT('%', :keyword, '%'))
+           OR LOWER(nv.diaChi) LIKE LOWER(CONCAT('%', :keyword, '%'))
+           OR LOWER(nv.canCuocCongDan) LIKE LOWER(CONCAT('%', :keyword, '%'))
+    """)
     List<NhanVienResponse> search(@Param("keyword") String keyword);
 
     @Query("""
-               SELECT NEW com.example.backend.Response.NhanVienResponse(nv.id,nv.idTaiKhoan.id,nv.idTaiKhoan.email,nv.idTaiKhoan.soDienThoai,nv.idTaiKhoan.idVaiTro.id,nv.idTaiKhoan.idVaiTro.tenVaiTro,nv.maNhanVien,nv.tenNhanVien,nv.diaChi,nv.ngaySinh,nv.gioiTinh,nv.canCuocCongDan,nv.anh,nv.ngayTao,nv.ngayCapNhat,nv.nguoiTao,nv.nguoiCapNhat,nv.trangThai)
-               FROM NhanVien nv JOIN TaiKhoan tk ON nv.idTaiKhoan.id=tk.id
-               Where nv.id=?1
-            """)
+        SELECT NEW com.example.backend.Response.NhanVienResponse(
+            nv.id,
+            nv.idTaiKhoan.id,
+            nv.idTaiKhoan.email,
+            nv.idTaiKhoan.soDienThoai,
+            nv.idTaiKhoan.idVaiTro.id,
+            nv.idTaiKhoan.idVaiTro.tenVaiTro,
+            nv.maNhanVien,
+            nv.tenNhanVien,
+            nv.diaChi,
+            nv.ngaySinh,
+            nv.gioiTinh,
+            nv.canCuocCongDan,
+            nv.anh,
+            nv.ngayTao,
+            nv.ngayCapNhat,
+            null,
+            null,
+            nv.trangThai
+        )
+        FROM NhanVien nv
+        WHERE nv.id = ?1
+    """)
     NhanVienResponse detailNhanVien(Integer id);
-
 }
-

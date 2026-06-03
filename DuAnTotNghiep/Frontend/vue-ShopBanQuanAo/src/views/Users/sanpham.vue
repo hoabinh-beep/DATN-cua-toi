@@ -28,7 +28,7 @@
           <Search class="w-5 h-5" />
         </button>
 
-        <button @click="cartOpen = true" class="p-2 rounded-full hover:bg-neutral-100 relative">
+        <button @click="router.push('/gio-hang')" class="p-2 rounded-full hover:bg-neutral-100 relative">
           <ShoppingBagIcon class="w-5 h-5" />
           <span
             v-if="cartCount > 0"
@@ -314,6 +314,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { getAllSanPhamChiTiet } from '@/service/SanPhamChiTiet'
 import { getAllDanhMuc } from '@/service/DanhMucService'
+import { addToCartService } from '@/service/GioHangService'
+import { useToast } from 'vue-toastification'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   Search,
@@ -325,12 +327,15 @@ import {
 } from 'lucide-vue-next'
 
 const router = useRouter()
+const toast = useToast()
+const ID_KHACH_HANG_TEST = Number(localStorage.getItem('idKhachHang')) || 1
 
 const searchKeyword = ref('')
 
 const nav = ref([
-  { name: 'Trang chủ', path: '/' },
-  { name: 'Sản phẩm', path: '/' },
+  { name: 'Trang chủ', path: '/home' },
+  { name: 'Sản phẩm', path: '/san-pham' },
+  { name: 'Giỏ hàng', path: '/gio-hang' },
 ])
 
 // ===================== UI STATE =====================
@@ -435,17 +440,26 @@ const isAllSelected = computed(() => {
   return cartItems.value.length > 0 && selectedCartIds.value.length === cartItems.value.length
 })
 
-// Hàm thêm sản phẩm vào giỏ (Không tự động mở Sidebar)
-const addToCart = (product) => {
-  const existingItem = cartItems.value.find((item) => item.id === product.id)
-
-  if (existingItem) {
-    existingItem.quantity++
-  } else {
-    cartItems.value.push({
-      ...product,
-      quantity: 1,
+// Hàm thêm sản phẩm vào giỏ
+const addToCart = async (product) => {
+  if (!product || !product.id) return
+  try {
+    await addToCartService({
+      idKhachHang: ID_KHACH_HANG_TEST,
+      idSanPhamChiTiet: product.id,
+      soLuong: 1,
     })
+
+    const existingItem = cartItems.value.find((item) => item.id === product.id)
+    if (existingItem) {
+      existingItem.quantity++
+    } else {
+      cartItems.value.push({ ...product, quantity: 1 })
+    }
+
+    toast.success(`Đã thêm "${product.tenSanPhamChiTiet || product.tenSanPham || 'sản phẩm'}" vào giỏ hàng`)
+  } catch (error) {
+    toast.error(error.message)
   }
 }
 
@@ -470,7 +484,7 @@ const removeSelectedItems = () => {
 
 const goToCheckout = () => {
   cartOpen.value = false
-  router.push('/checkout')
+  router.push('/gio-hang')
 }
 </script>
 

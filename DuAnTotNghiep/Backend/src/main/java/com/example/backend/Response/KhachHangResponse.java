@@ -1,4 +1,5 @@
 package com.example.backend.Response;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,6 +24,6 @@ public class KhachHangResponse {
     private String phuong;
     private String diaChiCuThe;
     private String diaChi;
-    private Boolean gioTinh;
+    private Boolean gioiTinh;
     private Integer trangThai;
 }
