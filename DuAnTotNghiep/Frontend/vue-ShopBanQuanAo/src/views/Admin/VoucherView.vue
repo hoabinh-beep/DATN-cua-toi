@@ -1,165 +1,241 @@
 <template>
-  <div class="voucher-container">
-    <div class="page-header">
+  <div class="voucher-page">
+    <section class="voucher-hero">
       <div>
+        <span class="eyebrow">Quản lý khuyến mãi</span>
         <h2>Phiếu giảm giá</h2>
-        <p>Quản lý đầy đủ thêm, sửa, xóa, tìm kiếm và kiểm tra dữ liệu voucher.</p>
+        <p>Tạo, theo dõi và kiểm soát điều kiện áp dụng voucher cho đơn hàng.</p>
       </div>
-      <button class="btn-primary" @click="openCreateForm">+ Thêm phiếu giảm giá</button>
-    </div>
+      <button class="btn-primary hero-button" @click="openCreateForm">+ Thêm phiếu giảm giá</button>
+    </section>
 
-    <div class="toolbar">
-      <input v-model="keyword" @keyup.enter="fetchVouchers" placeholder="Tìm mã, tên hoặc loại giảm giá..." />
-      <button class="btn-primary" @click="fetchVouchers">Tìm kiếm</button>
-      <button class="btn-light" @click="resetSearch">Làm mới</button>
-    </div>
-
-    <div v-if="showForm" class="form-card">
-      <div class="form-title">
-        <h3>{{ form.id ? 'Cập nhật phiếu giảm giá' : 'Thêm phiếu giảm giá' }}</h3>
-        <button class="btn-light" @click="closeForm">Đóng</button>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span>Tổng phiếu</span>
+        <strong>{{ vouchers.length }}</strong>
+        <small>Đang hiển thị trên trang</small>
       </div>
-
-      <div class="form-grid">
-        <label>
-          Mã voucher *
-          <input v-model.trim="form.maVoucher" maxlength="30" placeholder="VD: vc001" />
-        </label>
-
-        <label>
-          Tên voucher *
-          <input v-model.trim="form.tenVoucher" maxlength="200" placeholder="VD: Giảm 10%" />
-        </label>
-
-        <label>
-          Loại giảm giá *
-          <select v-model="form.loaiGiamGia">
-            <option value="phan_tram">Phần trăm</option>
-            <option value="tien_mat">Tiền mặt</option>
-          </select>
-        </label>
-
-        <label>
-          Giá trị giảm *
-          <input type="number" min="1" step="1000" v-model.number="form.giaTriGiam" />
-        </label>
-
-        <label>
-          Đơn hàng tối thiểu
-          <input type="number" min="0" step="1000" v-model.number="form.giaTriDonHangToiThieu" />
-        </label>
-
-        <label>
-          Giảm tối đa
-          <input type="number" min="0" step="1000" v-model.number="form.giaTriGiamToiDa" />
-        </label>
-
-        <label>
-          Số lượng
-          <input type="number" min="0" v-model.number="form.soLuong" />
-        </label>
-
-        <label>
-          Đã dùng
-          <input type="number" min="0" v-model.number="form.soLuongDaDung" />
-        </label>
-
-        <label>
-          Ngày bắt đầu *
-          <input type="datetime-local" v-model="form.ngayBatDau" />
-        </label>
-
-        <label>
-          Ngày kết thúc *
-          <input type="datetime-local" v-model="form.ngayKetThuc" />
-        </label>
-
-        <label>
-          Trạng thái
-          <select v-model.number="form.trangThai">
-            <option :value="1">Hoạt động</option>
-            <option :value="0">Ngừng hoạt động</option>
-          </select>
-        </label>
-
-        <label class="full">
-          Mô tả
-          <textarea v-model="form.moTa" rows="3" placeholder="Điều kiện áp dụng..."></textarea>
-        </label>
+      <div class="stat-card success">
+        <span>Đang hoạt động</span>
+        <strong>{{ activeCount }}</strong>
+        <small>Có thể áp dụng</small>
       </div>
-
-      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-
-      <div class="form-actions">
-        <button class="btn-light" @click="closeForm">Hủy</button>
-        <button class="btn-primary" :disabled="saving" @click="saveVoucher">
-          {{ saving ? 'Đang lưu...' : form.id ? 'Lưu cập nhật' : 'Thêm mới' }}
-        </button>
+      <div class="stat-card warning">
+        <span>Đã dùng</span>
+        <strong>{{ usedQuantity }}</strong>
+        <small>Lượt sử dụng</small>
+      </div>
+      <div class="stat-card purple">
+        <span>Còn lại</span>
+        <strong>{{ remainingQuantity }}</strong>
+        <small>Lượt khả dụng</small>
       </div>
     </div>
+
+    <div class="toolbar-card">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input v-model="keyword" @keyup.enter="fetchVouchers" placeholder="Tìm mã, tên hoặc loại giảm giá..." />
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn-primary" @click="fetchVouchers">Tìm kiếm</button>
+        <button class="btn-light" @click="resetSearch">Làm mới</button>
+      </div>
+    </div>
+
+    <transition name="slide-fade">
+      <div v-if="showForm" class="form-card">
+        <div class="form-title">
+          <div>
+            <span class="form-badge">{{ form.id ? 'Cập nhật' : 'Thêm mới' }}</span>
+            <h3>{{ form.id ? 'Cập nhật phiếu giảm giá' : 'Tạo phiếu giảm giá mới' }}</h3>
+            <p>Nhập đầy đủ thông tin để hệ thống kiểm tra điều kiện sử dụng voucher.</p>
+          </div>
+          <button class="btn-light" @click="closeForm">Đóng</button>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            <span>Mã voucher *</span>
+            <input v-model.trim="form.maVoucher" maxlength="30" placeholder="VD: VC001" />
+          </label>
+
+          <label>
+            <span>Tên voucher *</span>
+            <input v-model.trim="form.tenVoucher" maxlength="200" placeholder="VD: Giảm 10% đơn hàng" />
+          </label>
+
+          <label>
+            <span>Loại giảm giá *</span>
+            <select v-model="form.loaiGiamGia">
+              <option value="phan_tram">Phần trăm</option>
+              <option value="tien_mat">Tiền mặt</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Giá trị giảm *</span>
+            <input type="number" min="1" step="1000" v-model.number="form.giaTriGiam" />
+          </label>
+
+          <label>
+            <span>Đơn hàng tối thiểu</span>
+            <input type="number" min="0" step="1000" v-model.number="form.giaTriDonHangToiThieu" />
+          </label>
+
+          <label>
+            <span>Giảm tối đa</span>
+            <input type="number" min="0" step="1000" v-model.number="form.giaTriGiamToiDa" />
+          </label>
+
+          <label>
+            <span>Số lượng</span>
+            <input type="number" min="0" v-model.number="form.soLuong" />
+          </label>
+
+          <label>
+            <span>Đã dùng</span>
+            <input type="number" min="0" v-model.number="form.soLuongDaDung" />
+          </label>
+
+          <label>
+            <span>Trạng thái</span>
+            <select v-model.number="form.trangThai">
+              <option :value="1">Hoạt động</option>
+              <option :value="0">Ngừng hoạt động</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Ngày bắt đầu *</span>
+            <input type="datetime-local" v-model="form.ngayBatDau" />
+          </label>
+
+          <label>
+            <span>Ngày kết thúc *</span>
+            <input type="datetime-local" v-model="form.ngayKetThuc" />
+          </label>
+
+          <label class="full">
+            <span>Mô tả</span>
+            <textarea v-model="form.moTa" rows="3" placeholder="Ghi rõ điều kiện áp dụng, nhóm khách hàng hoặc ghi chú nội bộ..."></textarea>
+          </label>
+        </div>
+
+        <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+        <div class="form-actions">
+          <button class="btn-light" @click="closeForm">Hủy</button>
+          <button class="btn-primary" :disabled="saving" @click="saveVoucher">
+            {{ saving ? 'Đang lưu...' : form.id ? 'Lưu cập nhật' : 'Thêm mới' }}
+          </button>
+        </div>
+      </div>
+    </transition>
 
     <div class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Mã</th>
-            <th>Tên phiếu</th>
-            <th>Loại</th>
-            <th>Giá trị</th>
-            <th>Đơn tối thiểu</th>
-            <th>Giảm tối đa</th>
-            <th>Số lượng</th>
-            <th>Đã dùng</th>
-            <th>Thời gian</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
+      <div class="table-header">
+        <div>
+          <h3>Danh sách phiếu giảm giá</h3>
+          <p>Theo dõi số lượng, thời gian áp dụng và trạng thái từng voucher.</p>
+        </div>
+        <span class="result-pill">{{ vouchers.length }} kết quả</span>
+      </div>
 
-        <tbody>
-          <tr v-if="loading">
-            <td colspan="12" class="empty">Đang tải dữ liệu...</td>
-          </tr>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Mã</th>
+              <th>Thông tin phiếu</th>
+              <th>Loại</th>
+              <th>Giá trị</th>
+              <th>Điều kiện</th>
+              <th>Sử dụng</th>
+              <th>Thời gian</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
 
-          <tr v-for="(item, index) in vouchers" :key="item.id">
-            <td>{{ pageNo * pageSize + index + 1 }}</td>
-            <td class="code">{{ item.maVoucher }}</td>
-            <td>{{ item.tenVoucher }}</td>
-            <td>{{ item.loaiGiamGia === 'phan_tram' ? 'Phần trăm' : 'Tiền mặt' }}</td>
-            <td>{{ formatDiscount(item) }}</td>
-            <td>{{ formatMoney(item.giaTriDonHangToiThieu) }}</td>
-            <td>{{ item.giaTriGiamToiDa ? formatMoney(item.giaTriGiamToiDa) : '-' }}</td>
-            <td>{{ item.soLuong }}</td>
-            <td>{{ item.soLuongDaDung }}</td>
-            <td>{{ formatDate(item.ngayBatDau) }} → {{ formatDate(item.ngayKetThuc) }}</td>
-            <td>
-              <span :class="['badge', item.trangThai === 1 ? 'active' : 'inactive']">
-                {{ item.trangThai === 1 ? 'Hoạt động' : 'Ngừng' }}
-              </span>
-            </td>
-            <td class="actions">
-              <button @click="openEditForm(item)">Sửa</button>
-              <button class="danger" @click="removeVoucher(item)">Xóa</button>
-            </td>
-          </tr>
+          <tbody>
+            <tr v-if="loading">
+              <td colspan="10" class="empty">
+                <div class="table-state">
+                  <div class="spinner"></div>
+                  Đang tải dữ liệu...
+                </div>
+              </td>
+            </tr>
 
-          <tr v-if="!loading && vouchers.length === 0">
-            <td colspan="12" class="empty">Không có phiếu giảm giá</td>
-          </tr>
-        </tbody>
-      </table>
+            <tr v-for="(item, index) in vouchers" :key="item.id">
+              <td class="index-cell">{{ pageNo * pageSize + index + 1 }}</td>
+              <td>
+                <span class="code-pill">{{ item.maVoucher }}</span>
+              </td>
+              <td class="name-cell">
+                <strong>{{ item.tenVoucher }}</strong>
+                <small>{{ item.moTa || 'Chưa có mô tả' }}</small>
+              </td>
+              <td>
+                <span :class="['type-pill', item.loaiGiamGia === 'phan_tram' ? 'percent' : 'money']">
+                  {{ item.loaiGiamGia === 'phan_tram' ? 'Phần trăm' : 'Tiền mặt' }}
+                </span>
+              </td>
+              <td class="value-cell">{{ formatDiscount(item) }}</td>
+              <td class="condition-cell">
+                <span>Đơn tối thiểu: <b>{{ formatMoney(item.giaTriDonHangToiThieu) }}</b></span>
+                <span>Giảm tối đa: <b>{{ item.giaTriGiamToiDa ? formatMoney(item.giaTriGiamToiDa) : '-' }}</b></span>
+              </td>
+              <td class="usage-cell">
+                <div class="usage-text">
+                  <span>{{ item.soLuongDaDung || 0 }}/{{ item.soLuong || 0 }}</span>
+                  <b>{{ getUsagePercent(item) }}%</b>
+                </div>
+                <div class="usage-bar">
+                  <div :style="{ width: getUsagePercent(item) + '%' }"></div>
+                </div>
+              </td>
+              <td class="date-cell">
+                <span>{{ formatDate(item.ngayBatDau) }}</span>
+                <small>đến</small>
+                <span>{{ formatDate(item.ngayKetThuc) }}</span>
+              </td>
+              <td>
+                <span :class="['badge', item.trangThai === 1 ? 'active' : 'inactive']">
+                  {{ item.trangThai === 1 ? 'Hoạt động' : 'Ngừng' }}
+                </span>
+              </td>
+              <td class="actions">
+                <button class="edit" @click="openEditForm(item)">Sửa</button>
+                <button class="danger" @click="removeVoucher(item)">Xóa</button>
+              </td>
+            </tr>
+
+            <tr v-if="!loading && vouchers.length === 0">
+              <td colspan="10" class="empty">
+                <div class="table-state empty-state">
+                  <div class="empty-icon">%</div>
+                  <strong>Không có phiếu giảm giá</strong>
+                  <span>Hãy tạo voucher mới hoặc thay đổi từ khóa tìm kiếm.</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <div class="pagination">
-      <div>
-        Hiển thị
+    <div class="pagination-card">
+      <div class="page-size">
+        <span>Hiển thị</span>
         <select v-model.number="pageSize" @change="handleSizeChange">
           <option :value="5">5</option>
           <option :value="10">10</option>
           <option :value="20">20</option>
         </select>
-        phiếu / trang
+        <span>phiếu / trang</span>
       </div>
 
       <div class="page-actions">
@@ -193,6 +269,10 @@ const loading = ref(false)
 const saving = ref(false)
 
 const hasKeyword = computed(() => keyword.value.trim().length > 0)
+const activeCount = computed(() => vouchers.value.filter((item) => item.trangThai === 1).length)
+const usedQuantity = computed(() => vouchers.value.reduce((sum, item) => sum + Number(item.soLuongDaDung || 0), 0))
+const totalQuantity = computed(() => vouchers.value.reduce((sum, item) => sum + Number(item.soLuong || 0), 0))
+const remainingQuantity = computed(() => Math.max(totalQuantity.value - usedQuantity.value, 0))
 
 const emptyForm = () => ({
   id: null,
@@ -353,90 +433,239 @@ const removeVoucher = async (item) => {
 const formatMoney = (value) => new Intl.NumberFormat('vi-VN').format(Number(value || 0)) + ' đ'
 const formatDiscount = (item) => item.loaiGiamGia === 'phan_tram' ? `${item.giaTriGiam}%` : formatMoney(item.giaTriGiam)
 const formatDate = (value) => value ? new Date(value).toLocaleString('vi-VN') : '-'
+const getUsagePercent = (item) => {
+  const total = Number(item.soLuong || 0)
+  if (total <= 0) return 0
+  const used = Number(item.soLuongDaDung || 0)
+  return Math.min(Math.round((used / total) * 100), 100)
+}
 
 onMounted(fetchVouchers)
 </script>
 
 <style scoped>
-.voucher-container {
-  padding: 24px;
+.voucher-page {
   min-height: 100vh;
-  background: #f8fafc;
+  padding: 28px;
   color: #0f172a;
+  background:
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.15), transparent 32rem),
+    radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 26rem),
+    #f8fafc;
 }
 
-.page-header,
-.toolbar,
-.pagination,
-.form-title {
+.voucher-hero {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 24px;
+  padding: 30px;
+  border-radius: 30px;
+  color: #ffffff;
+  background:
+    linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 64, 175, 0.9)),
+    linear-gradient(135deg, #2563eb, #10b981);
+  box-shadow: 0 24px 62px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
 }
 
-.page-header h2,
-.form-title h3 {
+.voucher-hero::before,
+.voucher-hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.voucher-hero::before {
+  width: 220px;
+  height: 220px;
+  right: 110px;
+  top: -120px;
+}
+
+.voucher-hero::after {
+  width: 160px;
+  height: 160px;
+  right: -40px;
+  bottom: -60px;
+}
+
+.voucher-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow,
+.form-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.eyebrow {
+  margin-bottom: 13px;
+  color: #bbf7d0;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.voucher-hero h2 {
   margin: 0;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 950;
+  letter-spacing: -0.05em;
+}
+
+.voucher-hero p {
+  max-width: 620px;
+  margin: 10px 0 0;
+  color: #dbeafe;
+  line-height: 1.7;
+}
+
+.hero-button {
+  min-width: 190px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.stat-card,
+.toolbar-card,
+.form-card,
+.table-card,
+.pagination-card {
+  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(14px);
+}
+
+.stat-card {
+  padding: 18px;
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::after {
+  content: '';
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  right: -24px;
+  top: -24px;
+  border-radius: 50%;
+  background: #dbeafe;
+}
+
+.stat-card.success::after { background: #dcfce7; }
+.stat-card.warning::after { background: #fef3c7; }
+.stat-card.purple::after { background: #ede9fe; }
+
+.stat-card span,
+.stat-card strong,
+.stat-card small {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+.stat-card span {
+  color: #64748b;
+  font-size: 13px;
   font-weight: 800;
 }
 
-.page-header p {
-  margin: 4px 0 0;
-  color: #64748b;
+.stat-card strong {
+  margin-top: 8px;
+  color: #0f172a;
+  font-size: 28px;
+  font-weight: 950;
 }
 
-.toolbar,
-.form-card,
-.table-card {
-  background: #fff;
+.stat-card small {
+  margin-top: 2px;
+  color: #94a3b8;
+}
+
+.stat-card.success strong { color: #16a34a; }
+.stat-card.warning strong { color: #d97706; }
+.stat-card.purple strong { color: #7c3aed; }
+
+.toolbar-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   padding: 16px;
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  margin-bottom: 18px;
+  border-radius: 24px;
 }
 
-.form-card,
-.table-card {
+.search-box {
+  position: relative;
+  flex: 1;
+}
+
+.search-icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  font-size: 20px;
+}
+
+.search-box input {
+  padding-left: 43px;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.form-card {
+  margin-bottom: 18px;
+  padding: 22px;
+  border-radius: 28px;
+}
+
+.form-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
   margin-bottom: 18px;
 }
 
-.toolbar input {
-  flex: 1;
-  min-width: 280px;
+.form-badge {
+  margin-bottom: 10px;
+  color: #2563eb;
+  background: #dbeafe;
 }
 
-input,
-select,
-textarea {
-  width: 100%;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 10px 12px;
-  outline: none;
-}
-
-button {
-  border: none;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: #2563eb;
-  color: #fff;
-}
-
-.btn-light {
-  background: #e2e8f0;
+.form-title h3,
+.table-header h3 {
+  margin: 0;
   color: #0f172a;
+  font-size: 21px;
+  font-weight: 950;
+}
+
+.form-title p,
+.table-header p {
+  margin: 5px 0 0;
+  color: #64748b;
 }
 
 .form-grid {
@@ -445,75 +674,235 @@ button:disabled {
   gap: 14px;
 }
 
-.form-grid label {
-  font-weight: 700;
+.form-grid label span {
+  display: block;
+  margin-bottom: 7px;
   color: #334155;
-}
-
-.form-grid label input,
-.form-grid label select,
-.form-grid label textarea {
-  margin-top: 6px;
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 900;
 }
 
 .full {
   grid-column: 1 / -1;
 }
 
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid #dbe3ef;
+  border-radius: 15px;
+  padding: 12px 13px;
+  outline: none;
+  color: #0f172a;
+  background: #ffffff;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16);
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .error-message {
-  color: #dc2626;
-  font-weight: 700;
-  margin-top: 12px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: #991b1b;
+  background: #fee2e2;
+  font-weight: 800;
+}
+
+.table-card {
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.result-pill {
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: #2563eb;
+  background: #dbeafe;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
 table {
   width: 100%;
+  min-width: 1180px;
   border-collapse: collapse;
 }
 
 th {
-  text-align: left;
-  background: #f1f5f9;
-  color: #475569;
-  font-size: 0.84rem;
+  padding: 14px 16px;
+  color: #64748b;
+  background: #f8fafc;
+  font-size: 12px;
   text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: left;
 }
 
-th,
 td {
-  padding: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 16px;
+  border-top: 1px solid #eef2f7;
   vertical-align: middle;
+  color: #334155;
 }
 
-.code {
-  font-weight: 800;
+tbody tr {
+  transition: background 0.16s ease;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+.index-cell {
+  color: #94a3b8;
+  font-weight: 900;
+}
+
+.code-pill,
+.type-pill,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 950;
+  white-space: nowrap;
+}
+
+.code-pill {
+  padding: 8px 10px;
   color: #2563eb;
+  background: #dbeafe;
+}
+
+.name-cell strong,
+.name-cell small {
+  display: block;
+}
+
+.name-cell strong {
+  color: #0f172a;
+  font-weight: 900;
+}
+
+.name-cell small {
+  max-width: 260px;
+  margin-top: 5px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.type-pill {
+  padding: 7px 10px;
+}
+
+.type-pill.percent {
+  color: #7c3aed;
+  background: #ede9fe;
+}
+
+.type-pill.money {
+  color: #047857;
+  background: #d1fae5;
+}
+
+.value-cell {
+  color: #0f172a;
+  font-weight: 950;
+}
+
+.condition-cell span,
+.date-cell span,
+.date-cell small {
+  display: block;
+  white-space: nowrap;
+}
+
+.condition-cell span,
+.date-cell small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.condition-cell b,
+.date-cell span {
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.usage-cell {
+  min-width: 140px;
+}
+
+.usage-text {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.usage-text b {
+  color: #0f172a;
+}
+
+.usage-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.usage-bar div {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2563eb, #10b981);
 }
 
 .badge {
-  border-radius: 999px;
-  padding: 5px 10px;
-  font-size: 0.82rem;
-  font-weight: 800;
+  padding: 7px 10px;
 }
 
 .badge.active {
-  background: #dcfce7;
   color: #166534;
+  background: #dcfce7;
 }
 
 .badge.inactive {
-  background: #fee2e2;
   color: #991b1b;
+  background: #fee2e2;
 }
 
 .actions {
@@ -522,38 +911,182 @@ td {
 }
 
 .actions button {
-  background: #e0f2fe;
+  padding: 9px 12px;
+  border-radius: 12px;
+}
+
+.actions .edit {
   color: #0369a1;
+  background: #e0f2fe;
 }
 
 .actions .danger {
-  background: #fee2e2;
-  color: #b91c1c;
+  color: #be123c;
+  background: #ffe4e6;
 }
 
 .empty {
+  padding: 34px;
   text-align: center;
-  color: #64748b;
-  padding: 30px;
 }
 
+.table-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #64748b;
+  font-weight: 800;
+}
+
+.empty-state {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empty-state strong {
+  color: #0f172a;
+  font-size: 18px;
+}
+
+.empty-state span {
+  color: #64748b;
+}
+
+.empty-icon {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  color: #2563eb;
+  background: #dbeafe;
+  font-size: 26px;
+  font-weight: 950;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.pagination-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 24px;
+}
+
+.page-size,
 .page-actions {
   display: flex;
   align-items: center;
   gap: 10px;
+  color: #64748b;
+  font-weight: 800;
 }
 
-@media (max-width: 900px) {
-  .form-grid {
-    grid-template-columns: 1fr;
+.page-size select {
+  width: auto;
+  padding: 9px 34px 9px 12px;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  font-weight: 900;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.btn-primary,
+.btn-light,
+.page-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  padding: 12px 16px;
+}
+
+.btn-primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.24);
+}
+
+.btn-light,
+.page-actions button {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.slide-fade-enter-active,
+.slide-fade-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.slide-fade-enter-from,
+.slide-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+@media (max-width: 1100px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .page-header,
-  .toolbar,
-  .pagination,
-  .form-title {
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .voucher-page {
+    padding: 16px;
+  }
+
+  .voucher-hero,
+  .toolbar-card,
+  .form-title,
+  .table-header,
+  .pagination-card {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .toolbar-actions,
+  .page-actions {
+    width: 100%;
+  }
+
+  .toolbar-actions button,
+  .page-actions button {
+    flex: 1;
+  }
+
+  .form-grid,
+  .stat-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

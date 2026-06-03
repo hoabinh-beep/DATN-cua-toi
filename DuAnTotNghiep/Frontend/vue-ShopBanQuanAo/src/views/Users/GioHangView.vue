@@ -1,86 +1,136 @@
 <template>
   <div class="cart-page">
-    <div class="page-header">
-      <div>
-        <h2>Giỏ hàng</h2>
-        <p>Kiểm tra sản phẩm, áp voucher và tạo hóa đơn mua hàng.</p>
+    <section class="cart-hero">
+      <div class="hero-content">
+        <span class="eyebrow">Giỏ hàng của bạn</span>
+        <h2>Kiểm tra đơn hàng trước khi thanh toán</h2>
+        <p>Quản lý số lượng sản phẩm, áp mã giảm giá và tạo hóa đơn từ giỏ hàng theo khách hàng đang chọn.</p>
       </div>
 
-      <div class="header-actions">
-        <router-link to="/san-pham" class="btn-light">Tiếp tục mua sắm</router-link>
+      <div class="hero-actions">
+        <router-link to="/san-pham" class="btn-soft">Tiếp tục mua sắm</router-link>
         <button class="btn-danger" :disabled="items.length === 0 || actionLoading" @click="clearCart">
-          Xóa toàn bộ
+          Xóa giỏ hàng
         </button>
+      </div>
+    </section>
+
+    <div class="quick-stats">
+      <div class="stat-card">
+        <span>Số sản phẩm</span>
+        <strong>{{ items.length }}</strong>
+      </div>
+      <div class="stat-card">
+        <span>Tổng số lượng</span>
+        <strong>{{ tongSoLuong }}</strong>
+      </div>
+      <div class="stat-card highlight">
+        <span>Tạm tính</span>
+        <strong>{{ formatMoney(tongTien) }}</strong>
+      </div>
+      <div class="stat-card success">
+        <span>Sau giảm</span>
+        <strong>{{ formatMoney(finalTotal) }}</strong>
       </div>
     </div>
 
-    <div v-if="loading" class="state-card">Đang tải giỏ hàng...</div>
+    <div v-if="loading" class="state-card loading-card">
+      <div class="spinner"></div>
+      <h3>Đang tải giỏ hàng</h3>
+      <p>Vui lòng chờ trong giây lát...</p>
+    </div>
 
-    <div v-else-if="errorMessage" class="state-card error">
+    <div v-else-if="errorMessage" class="state-card error-card">
+      <div class="state-icon">!</div>
       <h3>Có lỗi xảy ra</h3>
       <p>{{ errorMessage }}</p>
       <button class="btn-primary" @click="loadGioHang">Thử lại</button>
     </div>
 
-    <div v-else-if="items.length === 0" class="state-card empty">
+    <div v-else-if="items.length === 0" class="state-card empty-card">
+      <div class="state-icon">🛍</div>
       <h3>Giỏ hàng đang trống</h3>
-      <p>Bạn chưa có sản phẩm nào trong giỏ hàng.</p>
+      <p>Hãy chọn sản phẩm yêu thích để bắt đầu tạo đơn hàng.</p>
       <router-link to="/san-pham" class="btn-primary">Mua sắm ngay</router-link>
     </div>
 
     <div v-else class="cart-content">
-      <div class="cart-list">
-        <div v-for="item in items" :key="item.id" class="cart-item">
-          <div class="product-box">
-            <div class="product-image">{{ getFirstLetter(item) }}</div>
-            <div>
-              <h4>{{ item.tenSanPhamChiTiet || item.tenSanPham || 'Sản phẩm' }}</h4>
-              <p>Mã: <b>{{ item.maSanPhamChiTiet || '-' }}</b></p>
-              <p>Màu: <b>{{ item.mauSac || '-' }}</b> | Size: <b>{{ item.kichThuoc || '-' }}</b></p>
-              <p>Tồn kho: <b>{{ item.soLuongTon ?? 0 }}</b></p>
-              <p>
-                Trạng thái:
-                <span :class="['badge', item.trangThaiSanPhamChiTiet ? 'active' : 'inactive']">
-                  {{ item.trangThaiSanPhamChiTiet ? 'Đang bán' : 'Ngừng bán' }}
-                </span>
-              </p>
+      <section class="cart-list-panel">
+        <div class="section-title">
+          <div>
+            <h3>Sản phẩm trong giỏ</h3>
+            <p>{{ items.length }} dòng sản phẩm đang chờ thanh toán</p>
+          </div>
+        </div>
+
+        <div class="cart-list">
+          <article v-for="(item, index) in items" :key="item.id" class="cart-item">
+            <div class="item-index">{{ index + 1 }}</div>
+
+            <div class="product-box">
+              <div class="product-image">{{ getFirstLetter(item) }}</div>
+              <div class="product-info">
+                <h4>{{ item.tenSanPhamChiTiet || item.tenSanPham || 'Sản phẩm' }}</h4>
+                <div class="meta-line">
+                  <span>Mã: <b>{{ item.maSanPhamChiTiet || '-' }}</b></span>
+                  <span>Màu: <b>{{ item.mauSac || '-' }}</b></span>
+                  <span>Size: <b>{{ item.kichThuoc || '-' }}</b></span>
+                </div>
+                <div class="stock-line">
+                  <span class="stock-pill">Tồn kho: {{ item.soLuongTon ?? 0 }}</span>
+                  <span :class="['badge', item.trangThaiSanPhamChiTiet ? 'active' : 'inactive']">
+                    {{ item.trangThaiSanPhamChiTiet ? 'Đang bán' : 'Ngừng bán' }}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="price-box">
-            <span class="label">Đơn giá</span>
-            <b>{{ formatMoney(item.giaBan) }}</b>
-          </div>
-
-          <div class="quantity-box">
-            <span class="label">Số lượng</span>
-            <div class="quantity-control">
-              <button :disabled="item.soLuong <= 1 || actionLoading" @click="decreaseQuantity(item)">-</button>
-              <input type="number" min="1" :max="item.soLuongTon || 999999" v-model.number="item.soLuong" @change="updateQuantity(item)" />
-              <button :disabled="actionLoading || item.soLuong >= item.soLuongTon" @click="increaseQuantity(item)">+</button>
+            <div class="price-box">
+              <span class="label">Đơn giá</span>
+              <b>{{ formatMoney(item.giaBan) }}</b>
             </div>
+
+            <div class="quantity-box">
+              <span class="label">Số lượng</span>
+              <div class="quantity-control">
+                <button :disabled="item.soLuong <= 1 || actionLoading" @click="decreaseQuantity(item)">−</button>
+                <input type="number" min="1" :max="item.soLuongTon || 999999" v-model.number="item.soLuong" @change="updateQuantity(item)" />
+                <button :disabled="actionLoading || item.soLuong >= item.soLuongTon" @click="increaseQuantity(item)">+</button>
+              </div>
+            </div>
+
+            <div class="total-box">
+              <span class="label">Thành tiền</span>
+              <b>{{ formatMoney(item.thanhTien) }}</b>
+            </div>
+
+            <button class="remove-btn" :disabled="actionLoading" @click="removeItem(item)">
+              Xóa
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <aside class="summary-card">
+        <div class="summary-header">
+          <span class="summary-icon">✓</span>
+          <div>
+            <h3>Thông tin thanh toán</h3>
+            <p>Kiểm tra voucher và địa chỉ giao hàng</p>
           </div>
+        </div>
 
-          <div class="total-box">
-            <span class="label">Thành tiền</span>
-            <b>{{ formatMoney(item.thanhTien) }}</b>
+        <div class="customer-card">
+          <div>
+            <span>Khách hàng</span>
+            <b>{{ gioHang?.tenKhachHang || 'Khách hàng' }}</b>
           </div>
-
-          <button class="remove-btn" :disabled="actionLoading" @click="removeItem(item)">Xóa</button>
+          <div>
+            <span>Mã khách hàng</span>
+            <b>{{ gioHang?.maKhachHang || '-' }}</b>
+          </div>
         </div>
-      </div>
 
-      <div class="summary-card">
-        <h3>Thanh toán</h3>
-
-        <div class="summary-row">
-          <span>Khách hàng</span>
-          <b>{{ gioHang?.tenKhachHang || 'Khách hàng' }}</b>
-        </div>
-        <div class="summary-row">
-          <span>Mã khách hàng</span>
-          <b>{{ gioHang?.maKhachHang || '-' }}</b>
-        </div>
         <div class="summary-row">
           <span>Tổng số lượng</span>
           <b>{{ tongSoLuong }}</b>
@@ -91,41 +141,54 @@
         </div>
 
         <div class="voucher-box">
-          <label>Mã voucher</label>
+          <div class="box-heading">
+            <span>Mã giảm giá</span>
+            <small>Áp dụng nếu đơn hàng đủ điều kiện</small>
+          </div>
           <div class="voucher-input">
-            <input v-model.trim="maVoucher" placeholder="Nhập mã voucher" @keyup.enter="applyVoucher" />
-            <button class="btn-light" :disabled="actionLoading || !maVoucher" @click="applyVoucher">Áp dụng</button>
+            <input v-model.trim="maVoucher" placeholder="VD: VC001" @keyup.enter="applyVoucher" />
+            <button class="btn-apply" :disabled="actionLoading || !maVoucher" @click="applyVoucher">Áp dụng</button>
           </div>
           <p v-if="voucherResult" :class="voucherResult.hopLe ? 'voucher-success' : 'voucher-error'">
             {{ voucherResult.message }}
           </p>
-          <button v-if="voucherResult" class="remove-voucher" @click="removeVoucher">Bỏ voucher</button>
+          <button v-if="voucherResult" class="remove-voucher" @click="removeVoucher">Bỏ voucher đang áp dụng</button>
         </div>
 
         <div class="receiver-box">
+          <div class="box-heading">
+            <span>Thông tin nhận hàng</span>
+            <small>Có thể bỏ trống để dùng thông tin mặc định</small>
+          </div>
+
           <label>Người nhận</label>
-          <input v-model.trim="checkoutForm.tenNguoiNhan" placeholder="Bỏ trống để lấy tên khách hàng" />
+          <input v-model.trim="checkoutForm.tenNguoiNhan" placeholder="Tên người nhận" />
+
           <label>Số điện thoại</label>
-          <input v-model.trim="checkoutForm.soDienThoaiNguoiNhan" placeholder="Bỏ trống để lấy số tài khoản" />
+          <input v-model.trim="checkoutForm.soDienThoaiNguoiNhan" placeholder="Số điện thoại nhận hàng" />
+
           <label>Địa chỉ giao hàng</label>
-          <textarea v-model.trim="checkoutForm.diaChiGiaoHang" rows="3" placeholder="Bỏ trống để lấy địa chỉ mặc định"></textarea>
+          <textarea v-model.trim="checkoutForm.diaChiGiaoHang" rows="3" placeholder="Địa chỉ giao hàng"></textarea>
+
           <label>Ghi chú</label>
-          <textarea v-model.trim="checkoutForm.ghiChu" rows="2" placeholder="Ghi chú đơn hàng"></textarea>
+          <textarea v-model.trim="checkoutForm.ghiChu" rows="2" placeholder="Ghi chú cho đơn hàng"></textarea>
         </div>
 
-        <div class="summary-row discount">
-          <span>Giảm giá</span>
-          <b>-{{ formatMoney(discountAmount) }}</b>
-        </div>
-        <div class="summary-row total">
-          <span>Phải thanh toán</span>
-          <b>{{ formatMoney(finalTotal) }}</b>
+        <div class="summary-total-box">
+          <div class="summary-row discount">
+            <span>Giảm giá</span>
+            <b>-{{ formatMoney(discountAmount) }}</b>
+          </div>
+          <div class="summary-row total">
+            <span>Phải thanh toán</span>
+            <b>{{ formatMoney(finalTotal) }}</b>
+          </div>
         </div>
 
         <button class="btn-primary full" :disabled="actionLoading || items.length === 0" @click="checkout">
-          Tạo hóa đơn
+          {{ actionLoading ? 'Đang xử lý...' : 'Tạo hóa đơn' }}
         </button>
-      </div>
+      </aside>
     </div>
   </div>
 </template>
@@ -286,46 +349,683 @@ onMounted(loadGioHang)
 </script>
 
 <style scoped>
-.cart-page { padding: 28px; min-height: 100vh; background: #f8fafc; }
-.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-.page-header h2 { margin: 0; font-size: 28px; font-weight: 800; color: #0f172a; }
-.page-header p { margin: 6px 0 0; color: #64748b; }
-.header-actions { display: flex; gap: 10px; }
-.cart-content { display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: flex-start; }
-.cart-list { display: flex; flex-direction: column; gap: 16px; }
-.cart-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 18px; display: grid; grid-template-columns: 1.7fr 130px 160px 150px 70px; gap: 16px; align-items: center; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
-.product-box { display: flex; gap: 14px; align-items: center; }
-.product-image { width: 72px; height: 72px; border-radius: 16px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; flex-shrink: 0; }
-.product-box h4 { margin: 0 0 8px; font-size: 16px; color: #0f172a; font-weight: 800; }
-.product-box p { margin: 3px 0; color: #64748b; font-size: 13px; }
-.label { display: block; color: #64748b; font-size: 12px; margin-bottom: 8px; }
-.quantity-control { display: flex; align-items: center; }
-.quantity-control button { width: 34px; height: 34px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; cursor: pointer; border-radius: 8px; }
-.quantity-control input { width: 62px; height: 34px; border: 1px solid #cbd5e1; text-align: center; margin: 0 6px; border-radius: 8px; }
-.remove-btn { border: none; background: #fee2e2; color: #dc2626; padding: 9px 12px; border-radius: 10px; cursor: pointer; font-weight: 700; }
-.summary-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 22px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
-.summary-card h3 { margin: 0 0 18px; color: #0f172a; font-weight: 800; }
-.summary-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; color: #334155; }
-.summary-row b { text-align: right; color: #0f172a; }
-.summary-row.discount b { color: #dc2626; }
-.summary-row.total { border-top: 1px solid #e2e8f0; padding-top: 16px; font-size: 18px; }
-.voucher-box, .receiver-box { border-top: 1px solid #e2e8f0; padding-top: 14px; margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-.voucher-box label, .receiver-box label { font-weight: 700; color: #334155; font-size: 13px; }
-.voucher-input { display: flex; gap: 8px; }
-.voucher-input input, .receiver-box input, .receiver-box textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; outline: none; }
-.voucher-success { color: #15803d; margin: 0; font-size: 13px; }
-.voucher-error { color: #dc2626; margin: 0; font-size: 13px; }
-.remove-voucher { width: fit-content; border: none; background: transparent; color: #dc2626; cursor: pointer; padding: 0; font-size: 13px; }
-.state-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 40px; text-align: center; color: #334155; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
-.state-card.error { border-color: #fecaca; color: #dc2626; }
-.btn-primary, .btn-light, .btn-danger { border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; text-decoration: none; display: inline-block; }
-.btn-primary { background: #3b82f6; color: #fff; }
-.btn-light { background: #e2e8f0; color: #0f172a; }
-.btn-danger { background: #dc2626; color: #fff; }
-.full { width: 100%; margin-top: 10px; }
-.badge { padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-.badge.active { background: #dcfce7; color: #15803d; }
-.badge.inactive { background: #fee2e2; color: #dc2626; }
-button:disabled { opacity: .55; cursor: not-allowed; }
-@media (max-width: 1100px) { .cart-content { grid-template-columns: 1fr; } .cart-item { grid-template-columns: 1fr; } .page-header { flex-direction: column; align-items: flex-start; gap: 16px; } }
+.cart-page {
+  min-height: 100vh;
+  padding: 28px;
+  color: #0f172a;
+  background:
+    radial-gradient(circle at top left, rgba(79, 70, 229, 0.14), transparent 32rem),
+    radial-gradient(circle at top right, rgba(245, 158, 11, 0.14), transparent 28rem),
+    #f8fafc;
+}
+
+.cart-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 28px;
+  background:
+    linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.88)),
+    linear-gradient(135deg, #4f46e5, #f59e0b);
+  color: #ffffff;
+  box-shadow: 0 22px 60px rgba(15, 23, 42, 0.16);
+  overflow: hidden;
+  position: relative;
+}
+
+.cart-hero::after {
+  content: '';
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  right: -70px;
+  top: -90px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.hero-content,
+.hero-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 7px 12px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  color: #fde68a;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.cart-hero h2 {
+  max-width: 680px;
+  margin: 0;
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.cart-hero p {
+  max-width: 680px;
+  margin: 12px 0 0;
+  color: #cbd5e1;
+  line-height: 1.7;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.stat-card {
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(12px);
+}
+
+.stat-card span {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stat-card strong {
+  display: block;
+  margin-top: 8px;
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.stat-card.highlight strong { color: #4f46e5; }
+.stat-card.success strong { color: #15803d; }
+
+.cart-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 410px;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.cart-list-panel,
+.summary-card,
+.state-card {
+  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 28px;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.08);
+}
+
+.cart-list-panel {
+  padding: 20px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-title h3,
+.summary-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.section-title p,
+.summary-header p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cart-item {
+  display: grid;
+  grid-template-columns: 42px minmax(280px, 1.65fr) 130px 160px 150px 70px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  background: #ffffff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.cart-item:hover {
+  transform: translateY(-2px);
+  border-color: #c7d2fe;
+  box-shadow: 0 18px 34px rgba(79, 70, 229, 0.1);
+}
+
+.item-index {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #4f46e5;
+  background: #eef2ff;
+  font-weight: 900;
+}
+
+.product-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.product-image {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 22px;
+  color: #ffffff;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent),
+    linear-gradient(135deg, #4f46e5, #f59e0b);
+  font-size: 28px;
+  font-weight: 900;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.product-info h4 {
+  margin: 0 0 9px;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.meta-line,
+.stock-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meta-line span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.meta-line b {
+  color: #334155;
+}
+
+.stock-line {
+  margin-top: 9px;
+}
+
+.stock-pill {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.label {
+  display: block;
+  margin-bottom: 8px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.price-box b,
+.total-box b {
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.total-box b { color: #4f46e5; }
+
+.quantity-control {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.quantity-control button {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 900;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.quantity-control input {
+  width: 58px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  text-align: center;
+  outline: none;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.remove-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #fff1f2;
+  color: #e11d48;
+  cursor: pointer;
+  font-weight: 900;
+}
+
+.remove-btn:hover {
+  background: #ffe4e6;
+}
+
+.summary-card {
+  position: sticky;
+  top: 24px;
+  padding: 22px;
+}
+
+.summary-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.summary-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 900;
+}
+
+.customer-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.customer-card div {
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+
+.customer-card span,
+.customer-card b {
+  display: block;
+}
+
+.customer-card span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.customer-card b {
+  margin-top: 5px;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #334155;
+}
+
+.summary-row b {
+  text-align: right;
+  color: #0f172a;
+  font-weight: 900;
+}
+
+.voucher-box,
+.receiver-box {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.box-heading {
+  margin-bottom: 10px;
+}
+
+.box-heading span {
+  display: block;
+  color: #0f172a;
+  font-weight: 900;
+}
+
+.box-heading small {
+  color: #64748b;
+}
+
+.voucher-input {
+  display: flex;
+  gap: 8px;
+}
+
+.voucher-input input,
+.receiver-box input,
+.receiver-box textarea {
+  width: 100%;
+  border: 1px solid #dbe3ef;
+  border-radius: 14px;
+  padding: 12px 13px;
+  outline: none;
+  color: #0f172a;
+  background: #ffffff;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.voucher-input input:focus,
+.receiver-box input:focus,
+.receiver-box textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.16);
+}
+
+.receiver-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.receiver-box label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.btn-apply {
+  border: none;
+  border-radius: 14px;
+  padding: 0 14px;
+  background: #0f172a;
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.voucher-success,
+.voucher-error {
+  margin: 9px 0 0;
+  padding: 9px 11px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.voucher-success {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.voucher-error {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.remove-voucher {
+  margin-top: 8px;
+  border: none;
+  background: transparent;
+  color: #e11d48;
+  cursor: pointer;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.summary-total-box {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #f8fafc, #eef2ff);
+}
+
+.summary-row.discount b {
+  color: #e11d48;
+}
+
+.summary-row.total {
+  margin-bottom: 0;
+  padding-top: 12px;
+  border-top: 1px solid #dbe3ef;
+  font-size: 18px;
+}
+
+.summary-row.total b {
+  color: #4f46e5;
+  font-size: 21px;
+}
+
+.state-card {
+  min-height: 340px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 46px;
+}
+
+.state-card h3 {
+  margin: 12px 0 8px;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.state-card p {
+  max-width: 520px;
+  margin: 0 auto 18px;
+  color: #64748b;
+}
+
+.state-icon {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.error-card .state-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 5px solid #e0e7ff;
+  border-top-color: #4f46e5;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.btn-primary,
+.btn-soft,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 15px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: 900;
+  text-decoration: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 12px 26px rgba(79, 70, 229, 0.28);
+}
+
+.btn-soft {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.btn-danger {
+  color: #ffffff;
+  background: linear-gradient(135deg, #e11d48, #dc2626);
+}
+
+.btn-primary:hover,
+.btn-soft:hover,
+.btn-danger:hover {
+  transform: translateY(-1px);
+}
+
+.full {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.badge {
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.badge.active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge.inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+@media (max-width: 1260px) {
+  .cart-content {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-card {
+    position: static;
+  }
+
+  .cart-item {
+    grid-template-columns: 38px minmax(260px, 1fr) 130px 160px 150px 70px;
+  }
+}
+
+@media (max-width: 900px) {
+  .cart-page {
+    padding: 16px;
+  }
+
+  .cart-hero,
+  .section-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-actions {
+    justify-content: flex-start;
+  }
+
+  .quick-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cart-item {
+    grid-template-columns: 1fr;
+  }
+
+  .item-index {
+    display: none;
+  }
+
+  .customer-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .quick-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .voucher-input {
+    flex-direction: column;
+  }
+}
 </style>

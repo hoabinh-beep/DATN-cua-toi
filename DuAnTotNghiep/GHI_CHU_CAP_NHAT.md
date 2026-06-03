@@ -206,3 +206,12 @@ Link kiểm tra nhanh:
 - `http://localhost:5173/voucher`
 - `http://localhost:5173/gio-hang`
 - `http://localhost:5173/san-pham`
+
+## Cập nhật giao diện
+
+Các màn hình liên quan đã được tinh chỉnh lại giao diện nhưng giữ nguyên luồng xử lý và API hiện có:
+
+- `views/Users/GioHangView.vue`: làm lại bố cục giỏ hàng, phần tổng quan, danh sách sản phẩm, khu vực áp voucher và khối tạo hóa đơn.
+- `views/Admin/VoucherView.vue`: làm lại giao diện quản lý voucher, thêm thẻ thống kê, bảng dữ liệu rõ hơn, thanh tiến độ sử dụng voucher và form nhập liệu trực quan hơn.
+
+Phần cập nhật này chỉ thay đổi giao diện frontend, không thay đổi cấu trúc backend hoặc database.
