@@ -9,7 +9,7 @@
 
       <div class="hero-actions">
         <router-link to="/san-pham" class="btn-soft">Tiếp tục mua sắm</router-link>
-        <button class="btn-danger" :disabled="items.length === 0 || actionLoading" @click="clearCart">
+        <button class="btn-danger" :disabled="items.length === 0 || actionLoading" @click="openClearCartConfirm">
           Xóa giỏ hàng
         </button>
       </div>
@@ -104,7 +104,7 @@
               <b>{{ formatMoney(item.thanhTien) }}</b>
             </div>
 
-            <button class="remove-btn" :disabled="actionLoading" @click="removeItem(item)">
+            <button class="remove-btn" :disabled="actionLoading" @click="openRemoveItemConfirm(item)">
               Xóa
             </button>
           </article>
@@ -185,12 +185,38 @@
           </div>
         </div>
 
-        <button class="btn-primary full" :disabled="actionLoading || items.length === 0" @click="checkout">
+        <button class="btn-primary full" :disabled="actionLoading || items.length === 0" @click="openCheckoutConfirm">
           {{ actionLoading ? 'Đang xử lý...' : 'Tạo hóa đơn' }}
         </button>
       </aside>
     </div>
   </div>
+
+  <Teleport to="body">
+    <div v-if="confirmModal.show" class="confirm-overlay" @click.self="closeConfirmModal">
+      <div class="confirm-modal">
+        <div :class="['confirm-icon', confirmModal.type]">
+          <span>{{ confirmModal.icon }}</span>
+        </div>
+
+        <div class="confirm-content">
+          <h3>{{ confirmModal.title }}</h3>
+          <p>{{ confirmModal.message }}</p>
+        </div>
+
+        <div class="confirm-actions">
+          <button class="confirm-cancel" :disabled="actionLoading" @click="closeConfirmModal">
+            Hủy
+          </button>
+
+          <button :class="['confirm-submit', confirmModal.type]" :disabled="actionLoading" @click="handleConfirmAction">
+            {{ actionLoading ? 'Đang xử lý...' : confirmModal.confirmText }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+
 </template>
 
 <script setup>
@@ -219,6 +245,17 @@ const checkoutForm = ref({
   soDienThoaiNguoiNhan: '',
   diaChiGiaoHang: '',
   ghiChu: '',
+})
+
+const confirmModal = ref({
+  show: false,
+  title: '',
+  message: '',
+  confirmText: 'Xác nhận',
+  icon: '!',
+  type: 'danger',
+  action: null,
+  payload: null,
 })
 
 const items = computed(() => Array.isArray(gioHang.value?.chiTietList) ? gioHang.value.chiTietList : [])
@@ -274,9 +311,84 @@ const decreaseQuantity = async (item) => {
   await updateQuantity(item)
 }
 
-const removeItem = async (item) => {
+const openRemoveItemConfirm = (item) => {
   const productName = item.tenSanPhamChiTiet || item.tenSanPham || 'sản phẩm này'
-  if (!confirm(`Bạn có chắc muốn xóa "${productName}" khỏi giỏ hàng?`)) return
+  confirmModal.value = {
+    show: true,
+    title: 'Xóa sản phẩm khỏi giỏ?',
+    message: `Bạn có chắc muốn xóa "${productName}" khỏi giỏ hàng không?`,
+    confirmText: 'Xóa sản phẩm',
+    icon: '×',
+    type: 'danger',
+    action: 'remove-item',
+    payload: item,
+  }
+}
+
+const openClearCartConfirm = () => {
+  confirmModal.value = {
+    show: true,
+    title: 'Xóa toàn bộ giỏ hàng?',
+    message: 'Tất cả sản phẩm trong giỏ hàng sẽ bị xóa khỏi danh sách chờ thanh toán.',
+    confirmText: 'Xóa giỏ hàng',
+    icon: '!',
+    type: 'danger',
+    action: 'clear-cart',
+    payload: null,
+  }
+}
+
+const openCheckoutConfirm = () => {
+  confirmModal.value = {
+    show: true,
+    title: 'Tạo hóa đơn từ giỏ hàng?',
+    message: 'Hệ thống sẽ tạo hóa đơn, áp dụng voucher hợp lệ và cập nhật tồn kho cho các sản phẩm trong giỏ.',
+    confirmText: 'Tạo hóa đơn',
+    icon: '✓',
+    type: 'success',
+    action: 'checkout',
+    payload: null,
+  }
+}
+
+const closeConfirmModal = () => {
+  if (actionLoading.value) return
+
+  confirmModal.value = {
+    show: false,
+    title: '',
+    message: '',
+    confirmText: 'Xác nhận',
+    icon: '!',
+    type: 'danger',
+    action: null,
+    payload: null,
+  }
+}
+
+const handleConfirmAction = async () => {
+  const action = confirmModal.value.action
+  const payload = confirmModal.value.payload
+
+  if (action === 'remove-item') {
+    await removeItem(payload)
+    closeConfirmModal()
+    return
+  }
+
+  if (action === 'clear-cart') {
+    await clearCart()
+    closeConfirmModal()
+    return
+  }
+
+  if (action === 'checkout') {
+    await checkout()
+    closeConfirmModal()
+  }
+}
+
+const removeItem = async (item) => {
   actionLoading.value = true
   try {
     await deleteGioHangChiTietService(item.id)
@@ -290,7 +402,6 @@ const removeItem = async (item) => {
 }
 
 const clearCart = async () => {
-  if (!confirm('Bạn có chắc muốn xóa toàn bộ giỏ hàng?')) return
   actionLoading.value = true
   try {
     await clearGioHangService(ID_KHACH_HANG_TEST)
@@ -324,7 +435,6 @@ const removeVoucher = () => {
 }
 
 const checkout = async () => {
-  if (!confirm('Xác nhận tạo hóa đơn từ giỏ hàng này?')) return
   actionLoading.value = true
   try {
     const result = await checkoutGioHangService({
@@ -971,6 +1081,127 @@ button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none !important;
+}
+
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(8px);
+  animation: confirmFadeIn 0.18s ease;
+}
+
+.confirm-modal {
+  width: 100%;
+  max-width: 460px;
+  padding: 30px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.28);
+  animation: confirmPop 0.22s ease;
+}
+
+.confirm-icon {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border-radius: 22px;
+  color: #ffffff;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.confirm-icon.danger {
+  background: linear-gradient(135deg, #fb7185, #ef4444);
+  box-shadow: 0 14px 30px rgba(239, 68, 68, 0.32);
+}
+
+.confirm-icon.success {
+  background: linear-gradient(135deg, #34d399, #16a34a);
+  box-shadow: 0 14px 30px rgba(22, 163, 74, 0.26);
+}
+
+.confirm-content h3 {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: 24px;
+  font-weight: 950;
+}
+
+.confirm-content p {
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.confirm-cancel,
+.confirm-submit {
+  border: none;
+  border-radius: 14px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: 900;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.confirm-cancel {
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.confirm-cancel:hover {
+  background: #e2e8f0;
+}
+
+.confirm-submit.danger {
+  color: #ffffff;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  box-shadow: 0 12px 26px rgba(220, 38, 38, 0.28);
+}
+
+.confirm-submit.success {
+  color: #ffffff;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  box-shadow: 0 12px 26px rgba(22, 163, 74, 0.24);
+}
+
+.confirm-submit:hover {
+  transform: translateY(-1px);
+}
+
+@keyframes confirmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes confirmPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @media (max-width: 1260px) {
