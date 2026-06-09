@@ -126,8 +126,8 @@
 
         <div class="form-actions">
           <button class="btn-light" @click="closeForm">Hủy</button>
-          <button class="btn-primary" :disabled="saving" @click="saveVoucher">
-            {{ saving ? 'Đang lưu...' : form.id ? 'Lưu cập nhật' : 'Thêm mới' }}
+          <button class="btn-primary" :disabled="saving" @click="requestSaveVoucher">
+                {{ saving ? 'Đang lưu...' : form.id ? 'Lưu cập nhật' : 'Thêm mới' }}
           </button>
         </div>
       </div>
@@ -209,7 +209,7 @@
               </td>
               <td class="actions">
                 <button class="edit" @click="openEditForm(item)">Sửa</button>
-                <button class="danger" @click="removeVoucher(item)">Xóa</button>
+                <button class="danger" @click="openDeleteVoucherConfirm(item)">Xóa</button>
               </td>
             </tr>
 
@@ -244,6 +244,39 @@
         <button :disabled="vouchers.length < pageSize || hasKeyword" @click="changePage(1)">Sau</button>
       </div>
     </div>
+    <Teleport to="body">
+  <div v-if="confirmModal.show" class="voucher-confirm-overlay">
+    <div class="voucher-confirm-modal">
+      <div :class="['voucher-confirm-icon', confirmModal.type]">
+        {{ confirmModal.icon }}
+      </div>
+
+      <div class="voucher-confirm-content">
+        <span class="voucher-confirm-label">{{ confirmModal.label }}</span>
+        <h3>{{ confirmModal.title }}</h3>
+        <p>{{ confirmModal.message }}</p>
+
+        <div v-if="confirmModal.code" class="voucher-confirm-code">
+          {{ confirmModal.code }}
+        </div>
+      </div>
+
+      <div class="voucher-confirm-actions">
+        <button class="voucher-confirm-cancel" @click="closeConfirmModal">
+          Hủy
+        </button>
+
+        <button
+          :class="['voucher-confirm-submit', confirmModal.type]"
+          :disabled="saving"
+          @click="handleConfirmAction"
+        >
+          {{ saving ? 'Đang xử lý...' : confirmModal.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+</Teleport>
   </div>
 </template>
 
@@ -267,6 +300,17 @@ const showForm = ref(false)
 const errorMessage = ref('')
 const loading = ref(false)
 const saving = ref(false)
+const confirmModal = ref({
+  show: false,
+  type: 'update',
+  icon: '!',
+  label: '',
+  title: '',
+  message: '',
+  code: '',
+  confirmText: 'Xác nhận',
+  payload: null,
+})
 
 const hasKeyword = computed(() => keyword.value.trim().length > 0)
 const activeCount = computed(() => vouchers.value.filter((item) => item.trangThai === 1).length)
@@ -395,11 +439,21 @@ const validateForm = () => {
   return ''
 }
 
-const saveVoucher = async () => {
+const requestSaveVoucher = async () => {
   errorMessage.value = validateForm()
   if (errorMessage.value) return
 
+  if (form.value.id) {
+    openUpdateVoucherConfirm()
+    return
+  }
+
+  await executeSaveVoucher()
+}
+
+const executeSaveVoucher = async () => {
   saving.value = true
+
   try {
     if (form.value.id) {
       await updateVoucherService(form.value.id, buildPayload())
@@ -419,14 +473,72 @@ const saveVoucher = async () => {
 }
 
 const removeVoucher = async (item) => {
-  if (!confirm(`Chuyển phiếu giảm giá ${item.maVoucher} sang ngừng hoạt động?`)) return
-
   try {
     await deleteVoucherService(item.id)
     toast.success('Đã chuyển phiếu giảm giá sang ngừng hoạt động')
     await fetchVouchers()
   } catch (error) {
     toast.error(error.message || 'Xóa phiếu giảm giá thất bại')
+  }
+}
+
+const openUpdateVoucherConfirm = () => {
+  const payload = buildPayload()
+
+  confirmModal.value = {
+    show: true,
+    type: 'update',
+    icon: '✓',
+    label: 'Xác nhận cập nhật',
+    title: 'Lưu thay đổi phiếu giảm giá?',
+    message: 'Các thông tin mới sẽ được cập nhật vào hệ thống và ảnh hưởng đến điều kiện áp dụng voucher.',
+    code: payload.maVoucher || '',
+    confirmText: 'Lưu cập nhật',
+    payload: null,
+  }
+}
+
+const openDeleteVoucherConfirm = (item) => {
+  confirmModal.value = {
+    show: true,
+    type: 'delete',
+    icon: '!',
+    label: 'Xác nhận xóa',
+    title: 'Chuyển phiếu sang ngừng hoạt động?',
+    message: `Phiếu giảm giá "${item.tenVoucher || item.maVoucher}" sẽ không còn được áp dụng cho đơn hàng mới.`,
+    code: item.maVoucher || '',
+    confirmText: 'Xóa phiếu',
+    payload: item,
+  }
+}
+
+const closeConfirmModal = () => {
+  confirmModal.value = {
+    show: false,
+    type: 'update',
+    icon: '!',
+    label: '',
+    title: '',
+    message: '',
+    code: '',
+    confirmText: 'Xác nhận',
+    payload: null,
+  }
+}
+
+const handleConfirmAction = async () => {
+  const type = confirmModal.value.type
+  const payload = confirmModal.value.payload
+
+  closeConfirmModal()
+
+  if (type === 'update') {
+    await executeSaveVoucher()
+    return
+  }
+
+  if (type === 'delete' && payload) {
+    await removeVoucher(payload)
   }
 }
 
@@ -1087,6 +1199,183 @@ button:disabled {
   .form-grid,
   .stat-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+.voucher-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(9px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: voucherFadeIn 0.18s ease;
+}
+
+.voucher-confirm-modal {
+  width: 100%;
+  max-width: 460px;
+  padding: 30px;
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.13), transparent 14rem),
+    #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 32px 90px rgba(15, 23, 42, 0.3);
+  animation: voucherModalPop 0.22s ease;
+}
+
+.voucher-confirm-icon {
+  width: 66px;
+  height: 66px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 34px;
+  font-weight: 950;
+  margin-bottom: 18px;
+}
+
+.voucher-confirm-icon.update {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  box-shadow: 0 16px 34px rgba(22, 163, 74, 0.3);
+}
+
+.voucher-confirm-icon.delete {
+  background: linear-gradient(135deg, #fb7185, #dc2626);
+  box-shadow: 0 16px 34px rgba(220, 38, 38, 0.32);
+}
+
+.voucher-confirm-label {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: #4338ca;
+  background: #eef2ff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.voucher-confirm-content h3 {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: 24px;
+  font-weight: 950;
+  letter-spacing: -0.03em;
+}
+
+.voucher-confirm-content p {
+  margin: 0;
+  color: #64748b;
+  line-height: 1.65;
+  font-size: 15px;
+}
+
+.voucher-confirm-code {
+  width: fit-content;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: #1e293b;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.voucher-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.voucher-confirm-cancel,
+.voucher-confirm-submit {
+  border: none;
+  padding: 12px 18px;
+  border-radius: 15px;
+  cursor: pointer;
+  font-weight: 900;
+  transition: 0.18s ease;
+}
+
+.voucher-confirm-cancel {
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.voucher-confirm-cancel:hover {
+  background: #e2e8f0;
+}
+
+.voucher-confirm-submit {
+  color: #ffffff;
+}
+
+.voucher-confirm-submit.update {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  box-shadow: 0 14px 30px rgba(22, 163, 74, 0.24);
+}
+
+.voucher-confirm-submit.delete {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  box-shadow: 0 14px 30px rgba(220, 38, 38, 0.28);
+}
+
+.voucher-confirm-submit:hover {
+  transform: translateY(-1px);
+}
+
+.voucher-confirm-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@keyframes voucherFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes voucherModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 520px) {
+  .voucher-confirm-modal {
+    padding: 24px;
+    border-radius: 24px;
+  }
+
+  .voucher-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .voucher-confirm-cancel,
+  .voucher-confirm-submit {
+    width: 100%;
   }
 }
 </style>
